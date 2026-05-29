@@ -95,3 +95,10 @@ Query otomatis menyertakan kelas/semester/kurikulum user.
 ---
 Jika ingin pengembangan lanjutan (mis. export menjadi file PDF biner, sinkronisasi akun server, DOCX support), bisa ditambahkan sesuai rencana di `TODO.md`.
 
+## Catatan OpenRouter API Key (AI Chat)
+- `index.html` **tidak lagi menyimpan** OpenRouter API key di kode.
+- Saat tombol **Kirim** ditekan dan API key belum ada/valid, aplikasi akan menampilkan popup untuk memasukkan API key.
+- API key yang tersimpan akan digunakan via `localStorage` sehingga user cukup memasukkan **sekali saja**.
+
+
+
