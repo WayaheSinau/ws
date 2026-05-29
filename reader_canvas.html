@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Reader + Coret (Canvas)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body class="text-slate-100 min-h-screen" style="background: linear-gradient(135deg, #020617 0%, #0b1023 35%, #1b0b2e 70%, #0b1a3a 100%);">
+
+
+  <header class="sticky top-0 z-50 bg-slate-900/40 backdrop-blur-md border-b border-slate-700/60 px-3 py-3 flex flex-wrap items-center gap-2">
+
+
+    <input type="file" id="file-input" class="hidden" accept=".pdf" />
+
+    <button onclick="document.getElementById('file-input').click()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer shadow">
+      <i class="fa-solid fa-upload mr-2"></i>Upload PDF
+    </button>
+
+    <button onclick="setMode('select')" id="btn-mode-select" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl text-xs cursor-pointer">
+      Select
+    </button>
+    <button onclick="setMode('draw')" id="btn-mode-draw" class="bg-indigo-600/20 hover:bg-indigo-600 border border-indigo-500/20 px-3 py-2 rounded-xl text-xs cursor-pointer text-indigo-300">
+      Draw
+    </button>
+    <button onclick="setMode('erase')" id="btn-mode-erase" class="bg-rose-600/20 hover:bg-rose-600 border border-rose-500/20 px-3 py-2 rounded-xl text-xs cursor-pointer text-rose-300">
+      Erase
+    </button>
+
+    <div class="flex items-center gap-2 ml-auto">
+      <label class="text-[11px] text-slate-400 font-bold uppercase">Warna</label>
+      <input type="color" id="color-picker" class="w-10 h-10 rounded-xl border border-slate-700 cursor-pointer" value="#6366f1" />
+
+      <label class="text-[11px] text-slate-400 font-bold uppercase ml-3">Tebal</label>
+      <input type="range" id="brush-size" min="1" max="16" value="4" class="w-32" />
+      <span id="brush-size-label" class="text-[11px] text-slate-300 font-mono w-12 text-right">4</span>
+
+    <button onclick="clearAllDrawings()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl text-xs cursor-pointer">
+        <i class="fa-solid fa-broom mr-2 text-slate-400"></i>Hapus Semua
+      </button>
+
+      <button onclick="window.location.href='index.html'" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl text-xs cursor-pointer">
+        <i class="fa-solid fa-arrow-left mr-2 text-slate-400"></i>Kembali
+      </button>
+    </div>
+  </header>
+
+
+  <main class="max-w-5xl mx-auto px-3 py-4 md:px-4 md:py-6">
+
+    <div id="status-bar" class="hidden mb-4 bg-slate-900/50 backdrop-blur-md border border-slate-700/60 p-3 rounded-xl text-xs text-slate-300">
+
+      <span class="text-indigo-400 font-bold mr-2"><i class="fa-solid fa-circle-notch animate-spin"></i></span>
+      Memproses PDF...
+    </div>
+
+    <div id="workspace" class="space-y-6"></div>
+
+    <div class="mt-8 text-center text-[11px] text-slate-500">
+      Coret-coret pakai Fabric.js. Saat ini support langsung: <b>PDF</b>. DOC/DOCX/PPT otomatis belum bisa tanpa konversi ke gambar.
+    </div>
+
+    <div class="mt-4 flex items-center justify-center gap-3">
+      <button onclick="saveScribbleAsPdfInBrowser()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer shadow">
+        <i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Hasil Coretan
+      </button>
+      <button onclick="clearAllStoredScribbles()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-xl text-xs cursor-pointer">
+        <i class="fa-solid fa-trash mr-2 text-slate-400"></i>Hapus Tersimpan
+      </button>
+    </div>
+  </main>
+
+
+  <script>
+    // ===== PDF + Canvas coret-coret (per halaman) =====
+    let allCanvases = []; // fabric canvases per page
+    let allBackgroundImages = []; // references if needed
+    let currentMode = 'draw';
+
+    const fileInput = document.getElementById('file-input');
+    const workspaceEl = document.getElementById('workspace');
+
+
+    const colorPicker = document.getElementById('color-picker');
+    const brushSize = document.getElementById('brush-size');
+    const brushSizeLabel = document.getElementById('brush-size-label');
+
+    const statusBar = document.getElementById('status-bar');
+
+    brushSizeLabel.textContent = brushSize.value;
+    brushSize.oninput = () => {
+      brushSizeLabel.textContent = brushSize.value;
+      if (currentMode === 'draw') {
+        allCanvases.forEach(c => {
+          if (c.freeDrawingBrush) {
+            c.freeDrawingBrush.width = Number(brushSize.value);
+          }
+        });
+      }
+    };
+
+    function setMode(mode) {
+      currentMode = mode;
+
+      // Update tombol UI sederhana
+      const btnSelect = document.getElementById('btn-mode-select');
+      const btnDraw = document.getElementById('btn-mode-draw');
+      const btnErase = document.getElementById('btn-mode-erase');
+
+      btnSelect.classList.toggle('text-indigo-300', false);
+      btnDraw.classList.toggle('text-indigo-300', false);
+      btnErase.classList.toggle('text-rose-300', false);
+
+      btnDraw.classList.remove('border-indigo-500/20');
+      btnErase.classList.remove('border-rose-500/20');
+
+      if (mode === 'draw') {
+        btnDraw.classList.add('text-indigo-200');
+        btnDraw.classList.add('border-indigo-500/40');
+      } else if (mode === 'erase') {
+        btnErase.classList.add('text-rose-200');
+        btnErase.classList.add('border-rose-500/40');
+      }
+
+      allCanvases.forEach(canvas => {
+        if (mode === 'draw') {
+          canvas.isDrawingMode = true;
+          canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+          canvas.freeDrawingBrush.color = colorPicker.value;
+          canvas.freeDrawingBrush.width = Number(brushSize.value);
+        } else {
+          canvas.isDrawingMode = false;
+        }
+      });
+
+      // Erase: hapus path saat klik (canvas-on-mousedown)
+      allCanvases.forEach(canvas => {
+        canvas.off('mouse:down');
+        if (mode === 'erase') {
+          canvas.on('mouse:down', (o) => {
+            if (!o || !o.target) return;
+            // Hapus coretan (path/group) saja. background evented=false jadi aman.
+            if (o.target.type === 'path') {
+              canvas.remove(o.target);
+            }
+          });
+        }
+      });
+    }
+
+    colorPicker.oninput = () => {
+      if (currentMode === 'draw') {
+        allCanvases.forEach(c => {
+          if (c.freeDrawingBrush) {
+            c.freeDrawingBrush.color = colorPicker.value;
+          }
+        });
+      }
+    };
+
+    function clearAllDrawings() {
+      allCanvases.forEach(c => {
+        // buang semua objek path (coretan)
+        c.getObjects().forEach(obj => {
+          if (obj.type === 'path') c.remove(obj);
+        });
+        c.requestRenderAll();
+      });
+    }
+
+    fileInput.onchange = async function(e) {
+
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      workspaceEl.innerHTML = '';
+      allCanvases = [];
+
+      statusBar.classList.remove('hidden');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const viewport = page.getViewport({ scale: 1.5 });
+
+          const pageWrap = document.createElement('div');
+          // Mobile: agar tidak kepotong, paksa canvas mengikuti lebar layar dan bisa di-scroll.
+          // Kita pakai overflow agar page tetap bisa dibaca.
+          pageWrap.className = 'bg-slate-900/40 backdrop-blur-md border border-slate-700/60 rounded-2xl p-2 sm:p-3 overflow-x-auto';
+
+
+
+
+          const canvasEl = document.createElement('canvas');
+          canvasEl.id = 'pdf-page-canvas-' + pageNum;
+          pageWrap.appendChild(canvasEl);
+          workspaceEl.appendChild(pageWrap);
+
+          // Agar canvas tidak “menjebol” layar, tampilkan sebagai blok & maksimal selebar container.
+          canvasEl.style.display = 'block';
+          canvasEl.style.maxWidth = '100%';
+
+
+          // Mobile: jangan ubah ukuran viewport terlalu agresif (biar tidak kepotong).
+          // Kita biarkan ukuran asli tapi pastikan canvas container scroll/fit.
+          // (Fabric tetap pakai viewport asli agar teks/gambar coretan tetap jelas.)
+          const fCanvas = new fabric.Canvas(canvasEl.id, {
+            width: viewport.width,
+            height: viewport.height,
+            selection: currentMode === 'select'
+          });
+
+
+
+          // Render background PDF page ke image
+          const tmp = document.createElement('canvas');
+          tmp.width = viewport.width;
+          tmp.height = viewport.height;
+
+          const renderContext = {
+            canvasContext: tmp.getContext('2d'),
+            viewport
+          };
+          await page.render(renderContext).promise;
+
+          await new Promise(resolve => {
+            fabric.Image.fromURL(tmp.toDataURL('image/png'), (img) => {
+              fCanvas.setBackgroundImage(img, fCanvas.renderAll.bind(fCanvas), {
+                selectable: false,
+                evented: false
+              });
+              resolve();
+            });
+          });
+
+          // Setup mode awal
+          allCanvases.push(fCanvas);
+          setMode(currentMode);
+        }
+      } finally {
+        statusBar.classList.add('hidden');
+      }
+    };
+
+    // ======== Simpan hasil coretan ke browser (bukan download) ========
+    // IndexedDB dipakai karena file bisa besar (image dataURL).
+    const SCRIBBLE_DB_NAME = 'scribbleDB';
+    const SCRIBBLE_STORE_NAME = 'pdfScribbles';
+    const SCRIBBLE_VERSION = 1;
+
+    function getCurrentUsername() {
+      try {
+        const cu = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        return cu && cu.username ? cu.username : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function openScribbleDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(SCRIBBLE_DB_NAME, SCRIBBLE_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(SCRIBBLE_STORE_NAME)) {
+            db.createObjectStore(SCRIBBLE_STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbPut(record) {
+      return openScribbleDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(SCRIBBLE_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(SCRIBBLE_STORE_NAME);
+        const req = store.put(record);
+        req.onsuccess = () => resolve(true);
+        req.onerror = () => reject(req.error);
+        tx.oncomplete = () => db.close();
+      }));
+    }
+
+    function idbClearByUser(username) {
+      return openScribbleDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(SCRIBBLE_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(SCRIBBLE_STORE_NAME);
+
+        const getAllReq = store.getAll ? store.getAll() : null;
+
+        if (!getAllReq) {
+          // Fallback: cursor (lebih kompatibel)
+          const cursorReq = store.openCursor();
+          cursorReq.onsuccess = (ev) => {
+            const cursor = ev.target.result;
+            if (cursor) {
+              const v = cursor.value;
+              if (v && v.username === username) cursor.delete();
+              cursor.continue();
+            }
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve(true);
+          };
+          tx.onerror = () => reject(tx.error);
+          return;
+        }
+
+        getAllReq.onsuccess = () => {
+          const all = getAllReq.result || [];
+          all.forEach(r => {
+            if (r && r.username === username) store.delete(r.id);
+          });
+        };
+
+        tx.oncomplete = () => {
+          db.close();
+          resolve(true);
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error);
+        };
+      }));
+    }
+
+    async function saveScribbleAsPdfInBrowser() {
+      const username = getCurrentUsername();
+      if (!username) {
+        alert('Silakan login dulu agar hasil coretan tersimpan per akun.');
+        return;
+      }
+      if (!allCanvases || allCanvases.length === 0) {
+        alert('Belum ada PDF/canvas untuk disimpan.');
+        return;
+      }
+
+      // Ambil judul dari URL kalau ada
+      const params = new URLSearchParams(window.location.search);
+      const taskTitle = params.get('task') || 'document';
+
+      const createdAt = Date.now();
+      const docId = `pdfscribble_${username}_${createdAt}`;
+
+      const statusBar = document.getElementById('status-bar');
+      statusBar && statusBar.classList.remove('hidden');
+
+      try {
+        // Flatten each page (background + strokes) menjadi image
+        // Catatan: background adalah fabric background image yang evented=false,
+        // jadi saat render/flatten akan ikut.
+        const pageImages = [];
+        for (let i = 0; i < allCanvases.length; i++) {
+          const c = allCanvases[i];
+          // clone/cleanup sederhana: pastikan yang tersisa hanya gambar final dari c
+          c.renderAll();
+          const dataUrl = c.toDataURL({ format: 'png', quality: 1 });
+          pageImages.push(dataUrl);
+        }
+
+        const record = {
+          id: docId,
+          username,
+          title: decodeURIComponent(taskTitle),
+          createdAt,
+          pageCount: pageImages.length,
+          // Simpan representasi “PDF hasil coretan” dalam bentuk flattened page images.
+          // Ini bukan file .pdf biner, tapi tetap “hasil coretan” yang bisa di-restore/preview ulang.
+          pageImages
+        };
+
+        await idbPut(record);
+        alert('✅ Hasil coretan berhasil tersimpan di browser (IndexedDB).');
+      } catch (err) {
+        console.error(err);
+        alert('❌ Gagal menyimpan. Cek console untuk detail error.');
+      } finally {
+        statusBar && statusBar.classList.add('hidden');
+      }
+    }
+
+    async function clearAllStoredScribbles() {
+      const username = getCurrentUsername();
+      if (!username) {
+        alert('Silakan login dulu agar bisa menghapus hasil tersimpan milik akun.');
+        return;
+      }
+      const ok = confirm('Hapus semua hasil coretan yang tersimpan untuk akun ini?');
+      if (!ok) return;
+
+      const statusBar = document.getElementById('status-bar');
+      statusBar && statusBar.classList.remove('hidden');
+
+      try {
+        await idbClearByUser(username);
+        alert('🗑️ Selesai. Semua hasil tersimpan untuk akun ini telah dihapus.');
+      } catch (err) {
+        console.error(err);
+        alert('❌ Gagal menghapus data.');
+      } finally {
+        statusBar && statusBar.classList.add('hidden');
+      }
+    }
+
+    // expose ke window untuk dipanggil dari onclick
+    window.saveScribbleAsPdfInBrowser = saveScribbleAsPdfInBrowser;
+    window.clearAllStoredScribbles = clearAllStoredScribbles;
+
+    function findLatestScribbleForTask(username, taskTitle) {
+      return openScribbleDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(SCRIBBLE_STORE_NAME, 'readonly');
+        const store = tx.objectStore(SCRIBBLE_STORE_NAME);
+
+        // Ambil semua lalu filter. Untuk skala kecil ini ok.
+        const getAllReq = store.getAll ? store.getAll() : null;
+        if (!getAllReq) {
+          // Fallback cursor
+          let latest = null;
+          const cursorReq = store.openCursor();
+          cursorReq.onsuccess = (ev) => {
+            const cursor = ev.target.result;
+            if (cursor) {
+              const v = cursor.value;
+              if (v && v.username === username && v.title === taskTitle) {
+                if (!latest || (v.createdAt || 0) > (latest.createdAt || 0)) latest = v;
+              }
+              cursor.continue();
+            }
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve(latest);
+          };
+          tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+          };
+          return;
+        }
+
+        getAllReq.onsuccess = () => {
+          const all = getAllReq.result || [];
+          const filtered = all.filter(r => r && r.username === username && r.title === taskTitle);
+          filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          resolve(filtered[0] || null);
+        };
+        getAllReq.onerror = () => reject(getAllReq.error);
+        tx.oncomplete = () => db.close();
+      }));
+    }
+
+    function renderSavedScribble(pageImages) {
+      // pageImages adalah array PNG yang isinya background + coretan.
+      // Kita hanya perlu mengganti background image tiap canvas dengan pageImages[i],
+      // lalu tidak ada path coretan terpisah (karena coretan sudah terflatten di image).
+      for (let i = 0; i < pageImages.length; i++) {
+        const c = allCanvases[i];
+        if (!c) continue;
+        c.clear();
+        const imgData = pageImages[i];
+        fabric.Image.fromURL(imgData, (img) => {
+          c.setBackgroundImage(img, c.renderAll.bind(c), {
+            selectable: false,
+            evented: false
+          });
+        });
+      }
+    }
+
+    async function maybePromptLoadLastScribble() {
+      const username = getCurrentUsername();
+      if (!username) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const taskTitle = params.get('task') || 'document';
+      const titleDecoded = taskTitle; // sudah dari searchParams (encoded) -> param.get mengembalikan sudah decoded
+
+      const latest = await findLatestScribbleForTask(username, titleDecoded);
+      if (!latest || !latest.pageImages || latest.pageImages.length === 0) return;
+
+      const ok = confirm(`Muat simpanan terakhir untuk "${latest.title}"?\n\nJika pilih Muat, coretan tersimpan akan ditampilkan.\nJika pilih Buat Baru, kamu akan memproses PDF baru.`);
+      if (!ok) return;
+
+      // Prompt muat mengharuskan ada PDF page/canvas dulu.
+      // Karena kita belum punya file PDF saat halaman dibuka, kita cuma bisa melakukan restore jika user juga upload PDF lagi.
+      // Untuk memenuhi UX prompt, kita simpan flag lalu setelah user upload, langsung render.
+      window.__PENDING_RESTORE__ = latest;
+      alert('📌 Catatan: untuk memuat coretan tersimpan, kamu perlu membuka/upload PDF yang sama dulu.');
+
+    }
+
+    async function tryRestoreAfterUpload() {
+      if (!window.__PENDING_RESTORE__) return;
+      const pending = window.__PENDING_RESTORE__;
+      delete window.__PENDING_RESTORE__;
+
+      // renderSavedScribble pakai pageImages terflatten.
+      renderSavedScribble(pending.pageImages || []);
+    }
+
+    // init default
+    setMode('draw');
+
+    // jalankan prompt saat halaman load
+    maybePromptLoadLastScribble();
+
+    // bungkus event upload agar bisa restore setelah canvas dibuat
+    const _oldFileOnChange = fileInput.onchange;
+    fileInput.onchange = async function(e) {
+      await _oldFileOnChange(e);
+      await tryRestoreAfterUpload();
+    };
+
+  </script>
+</body>
+</html>
+
+

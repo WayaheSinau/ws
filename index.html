@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - WayaheSinau</title>
+    <script>
+        if (!localStorage.getItem('currentUser')) {
+            window.location.href = 'login.html';
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --accent-color: 99, 102, 241; /* Default Indigo */
+        }
+        .accent-text { color: rgb(var(--accent-color)); }
+        .accent-bg { background-color: rgb(var(--accent-color)); }
+        .accent-border { border-color: rgb(var(--accent-color)); }
+    </style>
+
+</head>
+<body class="text-slate-100 font-sans min-h-screen" style="background: linear-gradient(135deg, #020617 0%, #0b1023 35%, #1b0b2e 70%, #0b1a3a 100%);">
+
+
+<nav class="bg-slate-800/40 backdrop-blur-md sticky top-0 z-50 border-b border-slate-700/60 px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center shadow-lg">
+
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2.5 rounded-xl text-white shadow-indigo-500/30 shadow-md">
+                <i class="fa-solid fa-book-open-reader text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-wide text-white">WayaheSinau</h1>
+                <p class="text-xs text-slate-400">Platform Manajemen & Pendukung Belajar</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+            <button onclick="openSettingsModal()" class="bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 font-bold p-2.5 rounded-xl text-xs transition duration-200 cursor-pointer shadow-md" title="Pengaturan Akun">
+                <i class="fa-solid fa-gear text-sm"></i>
+            </button>
+            <button onclick="logout()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2 px-4 rounded-xl text-xs transition duration-200 cursor-pointer shadow-md">
+                <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Logout
+            </button>
+        </div>
+    </nav>
+
+<main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+        
+        <div class="bg-gradient-to-r from-slate-800 via-indigo-950 to-slate-800 p-6 rounded-2xl border border-indigo-500/20 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h2 class="text-xl md:text-2xl font-black tracking-wide">Selamat Datang, <span id="welcome-name" class="text-indigo-400">Student</span>! 👋</h2>
+                <p class="text-sm text-slate-300 mt-1">Kelola tugasmu dan temukan materi belajar pendukung secara instan di sini.</p>
+                
+                <div class="flex flex-wrap gap-2 mt-3 font-mono text-[11px]">
+                    <span id="badge-nis" class="bg-indigo-500/10 text-indigo-300 px-3 py-1.5 rounded-xl border border-indigo-500/20"><i class="fa-solid fa-id-card mr-1.5"></i>NIS: -</span>
+                    <span id="badge-grade" class="bg-indigo-500/10 text-indigo-300 px-3 py-1.5 rounded-xl border border-indigo-500/20"><i class="fa-solid fa-layer-group mr-1.5"></i>Kelas</span>
+                    <span id="badge-semester" class="bg-slate-700/40 text-slate-300 px-3 py-1.5 rounded-xl border border-slate-600/40"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Semester</span>
+                    <span id="badge-kurikulum" class="bg-slate-700/40 text-slate-300 px-3 py-1.5 rounded-xl border border-slate-600/40"><i class="fa-solid fa-code-branch mr-1.5"></i>Kurikulum</span>
+                    <span id="badge-school" class="bg-slate-700/40 text-slate-300 px-3 py-1.5 rounded-xl border border-slate-600/40"><i class="fa-solid fa-school mr-1.5"></i>Sekolah</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <div class="bg-slate-800/50 backdrop-blur-md p-6 rounded-2xl border border-slate-700/50 shadow-xl h-fit">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold tracking-wider uppercase text-slate-400"><i class="fa-regular fa-calendar-check text-indigo-400 mr-2"></i>Kalender Tugas</h3>
+                    
+                    <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg p-1">
+                        <button onclick="changeMonth(-1)" class="hover:bg-slate-800 text-slate-400 hover:text-white px-2 py-0.5 rounded transition cursor-pointer text-xs"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="calendar-month" class="text-xs font-mono font-bold text-indigo-300 px-2 min-w-[95px] text-center">Mei 2026</span>
+                        <button onclick="changeMonth(1)" class="hover:bg-slate-800 text-slate-400 hover:text-white px-2 py-0.5 rounded transition cursor-pointer text-xs"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 uppercase mb-2">
+                    <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+                </div>
+                <div id="calendar-days" class="grid grid-cols-7 gap-1 text-center text-xs font-medium"></div>
+                
+                <div class="mt-4 pt-3 border-t border-slate-700/60 text-[11px] text-slate-400 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shadow-[0_0_8px_rgba(244,63,94,0.5)]"></span>
+                    <span>Tanggal merah memiliki deadline tugas aktif di bulan terpilih.</span>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-slate-800/50 backdrop-blur-md p-6 rounded-2xl border border-slate-700/50 shadow-xl flex flex-col">
+                <h2 class="text-xl font-extrabold tracking-tight mb-4"><i class="fa-solid fa-folder-open text-indigo-500 mr-2"></i>Daftar Tugas & Manajemen Materi</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-6">
+                    <input type="text" id="task-input" placeholder="Tulis tugas baru... (Contoh: Laporan Geografi Penghijauan)" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-100 transition">
+                    <div class="flex gap-2">
+                        <input type="date" id="task-deadline" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-3 text-sm focus:outline-none focus:border-indigo-500 text-slate-300 transition flex-1">
+                        <button onclick="addTask()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 rounded-xl text-sm transition shadow-lg cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="task-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1 flex-1"></div>
+
+                <!-- ===== Simulasi & AI Chat ===== -->
+                <div class="mt-6 border-t border-slate-700/50 pt-4">
+                    <h3 class="text-sm font-extrabold tracking-tight flex items-center gap-2"><i class="fa-solid fa-microscope text-emerald-400"></i>Simulasi & AI Belajar</h3>
+
+                    <!-- Simulasi cepat -->
+                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <a href="#" onclick="openSim('fisika')" class="bg-slate-900/40 border border-slate-700/40 hover:border-indigo-500/50 hover:bg-slate-900/60 text-slate-200 rounded-xl p-3 text-xs font-bold flex items-center gap-3">
+                            <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i>
+                            <span>Simulasi Fisika</span>
+                        </a>
+                        <a href="#" onclick="openSim('kimia')" class="bg-slate-900/40 border border-slate-700/40 hover:border-emerald-500/50 hover:bg-slate-900/60 text-slate-200 rounded-xl p-3 text-xs font-bold flex items-center gap-3">
+                            <i class="fa-solid fa-flask-vial text-emerald-400"></i>
+                            <span>Simulasi Pencampuran Kimia</span>
+                        </a>
+                        <a href="#" onclick="openSim('matematika')" class="bg-slate-900/40 border border-slate-700/40 hover:border-amber-500/50 hover:bg-slate-900/60 text-slate-200 rounded-xl p-3 text-xs font-bold flex items-center gap-3">
+                            <i class="fa-solid fa-square-root-variable text-amber-300"></i>
+                            <span>Simulasi Matematika</span>
+                        </a>
+                        <a href="#" onclick="openSim('biologi')" class="bg-slate-900/40 border border-slate-700/40 hover:border-rose-500/50 hover:bg-slate-900/60 text-slate-200 rounded-xl p-3 text-xs font-bold flex items-center gap-3">
+                            <i class="fa-solid fa-dna text-rose-300"></i>
+                            <span>Simulasi Biologi</span>
+                        </a>
+                    </div>
+
+                    <!-- AI Chat -->
+                    <div class="mt-5 bg-slate-900/30 border border-slate-700/50 rounded-2xl p-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-extrabold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-robot text-indigo-300"></i>AI Chat Belajar (built-in)</h4>
+                            <button id="ai-status" type="button" onclick="onAiStatusClick()" class="text-[10px] text-slate-400 hover:text-white transition">offline (tanpa API)</button>
+                        </div>
+                        <div class="mt-2 h-64 sm:h-72 overflow-y-auto border border-slate-700/40 rounded-xl p-2" id="ai-chat"></div>
+                        <div class="mt-2 flex flex-col sm:flex-row gap-2">
+                            <input id="ai-input" type="text" placeholder="Tanya materi... (mis: gaya & gerak)" class="flex-1 bg-slate-950/40 border border-slate-700/40 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
+                            <button onclick="aiSendMessage()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 rounded-xl text-xs cursor-pointer shadow">Kirim</button>
+                        </div>
+                            <p class="mt-2 text-[10px] text-slate-500">Agar AI terhubung, masukkan OpenRouter API key (tersimpan di browser setelah berhasil).</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="material-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 w-full max-w-2xl rounded-2xl p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div class="flex justify-between items-start">
+                <div>
+                    <span class="bg-indigo-500/10 text-indigo-400 text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">Asisten Studi Virtual</span>
+                    <h3 id="modal-task-title" class="text-xl font-black text-white mt-1">Nama Tugas Kamu</h3>
+                </div>
+                <button onclick="closeMaterialModal()" class="text-slate-400 hover:text-slate-200 bg-slate-700/40 w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-700/60 p-4 rounded-xl space-y-2">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Rekomendasi Langkah Kerja:</p>
+                <ol class="text-sm text-slate-300 list-decimal pl-4 space-y-1.5" id="modal-instructions"></ol>
+            </div>
+            <div class="space-y-2">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Pilih Jalur Pencarian Materi Instan:</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <a id="link-scholar" target="_blank" class="flex items-center gap-3 bg-slate-900 border border-slate-700 p-3 rounded-xl hover:border-indigo-500/50 transition text-xs font-medium text-slate-200">
+                        <i class="fa-solid fa-graduation-cap text-indigo-400 text-base"></i>
+                        <div>
+                            <p class="font-bold">Google Scholar</p>
+                            <p class="text-[10px] text-slate-500">Jurnal & Karya Ilmiah</p>
+                        </div>
+                    </a>
+                    <a id="link-youtube" target="_blank" class="flex items-center gap-3 bg-slate-900 border border-slate-700 p-3 rounded-xl hover:border-rose-500/50 transition text-xs font-medium text-slate-200">
+                        <i class="fa-brands fa-youtube text-rose-500 text-base"></i>
+                        <div>
+                            <p class="font-bold">YouTube Edukasi</p>
+                            <p class="text-[10px] text-slate-500">Video Penjelasan Visual</p>
+                        </div>
+                    </a>
+                    <a id="link-google" target="_blank" class="flex items-center gap-3 bg-slate-900 border border-slate-700 p-3 rounded-xl hover:border-emerald-500/50 transition text-xs font-medium text-slate-200">
+                        <i class="fa-solid fa-globe text-emerald-400 text-base"></i>
+                        <div>
+                            <p class="font-bold">Google Search</p>
+                            <p class="text-[10px] text-slate-500">Artikel & Pembahasan</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
+            <div>
+                <h3 class="text-md font-black text-white tracking-wide"><i class="fa-solid fa-sliders text-indigo-400 mr-1.5"></i>Pengaturan Data Akademik</h3>
+                <p class="text-xs text-slate-400">Sesuaikan profile lu biar sinkron dengan header dashboard.</p>
+            </div>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Nomor Induk Siswa (NIS)</label>
+                    <input type="text" id="set-nis" placeholder="Contoh: 10432" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Tingkat Kelas</label>
+                    <select id="set-kelas" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="Kelas 7">Kelas 7</option>
+                        <option value="Kelas 8">Kelas 8</option>
+                        <option value="Kelas 9">Kelas 9</option>
+                        <option value="Kelas 10">Kelas 10</option>
+                        <option value="Kelas 11">Kelas 11</option>
+                        <option value="Kelas 12">Kelas 12</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Semester Aktif</label>
+                    <select id="set-semester" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="Semester Ganjil">Semester Ganjil</option>
+                        <option value="Semester Genap">Semester Genap</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Kurikulum Sistem</label>
+                    <select id="set-kurikulum" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="Kurikulum Merdeka">Kurikulum Merdeka</option>
+                        <option value="Kurikulum 2013 (K13)">Kurikulum 2013 (K13)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Nama Asal Sekolah</label>
+                    <input type="text" id="set-school" placeholder="Contoh: SMA 1 Kudus" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeSettingsModal()" class="flex-1 bg-slate-900 hover:bg-slate-700 text-slate-400 text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">Batal</button>
+                <button onclick="saveProfileSettings()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-md cursor-pointer">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal input OpenRouter API key -->
+    <div id="openrouter-api-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4">
+            <div>
+                <h3 class="text-md font-black text-white tracking-wide"><i class="fa-solid fa-key text-indigo-400 mr-2"></i>Masukkan OpenRouter API Key</h3>
+                <p class="text-xs text-slate-400 mt-1">Key ini hanya diminta sekali. Setelah disimpan, klik <b>Kirim</b> berikutnya tidak perlu isi lagi.</p>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">API Key</label>
+                <input id="openrouter-api-key-input" type="password" placeholder="Contoh: sk-or-v1-..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 font-mono" />
+                <p class="text-[10px] text-slate-500">Pastikan string dimulai dari <code>sk-or-</code>.</p>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeOpenRouterApiModal(false)" class="flex-1 bg-slate-900 hover:bg-slate-700 text-slate-400 text-xs font-bold py-2.5 rounded-xl transition cursor-pointer">Batal</button>
+                <button onclick="closeOpenRouterApiModal(true)" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow-md cursor-pointer">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const currentUserData = JSON.parse(localStorage.getItem('currentUser'));
+        let tasks = JSON.parse(localStorage.getItem(`study_tasks_${currentUserData?.username}`)) || [];
+        
+        // VARIABEL GLOBAL UNTUK NAVIGASI BULAN KALENDER
+        let currentCalendarDate = new Date();
+
+        // ===== Popup API key =====
+        let __openrouterApiModalResolve = null;
+        function openOpenRouterApiModal() {
+            const modal = document.getElementById('openrouter-api-modal');
+            const input = document.getElementById('openrouter-api-key-input');
+            if (!modal || !input) return;
+            modal.classList.remove('hidden');
+            input.value = localStorage.getItem('OPENROUTER_API_KEY') || '';
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeOpenRouterApiModal(save) {
+            const modal = document.getElementById('openrouter-api-modal');
+            const input = document.getElementById('openrouter-api-key-input');
+            if (!modal || !input) return;
+            const key = (input.value || '').trim();
+            modal.classList.add('hidden');
+
+            if (__openrouterApiModalResolve) {
+                __openrouterApiModalResolve(save ? key : null);
+                __openrouterApiModalResolve = null;
+            }
+        }
+
+        async function promptForOpenRouterApiKey() {
+            return new Promise((resolve) => {
+                __openrouterApiModalResolve = resolve;
+                openOpenRouterApiModal();
+            });
+        }
+
+        // --- 1. SINKRONISASI INITIAL PROFILE ---
+        function applyProfileDOM() {
+            if (currentUserData) {
+                document.getElementById('welcome-name').textContent = currentUserData.fullname;
+                
+                document.getElementById('badge-nis').innerHTML = `<i class="fa-solid fa-id-card text-indigo-400"></i>NIS: ${currentUserData.nis || '-'}`;
+                document.getElementById('badge-grade').innerHTML = `<i class="fa-solid fa-layer-group text-indigo-400"></i>${currentUserData.grade || 'Kelas 10'}`;
+                document.getElementById('badge-semester').innerHTML = `<i class="fa-solid fa-clock-rotate-left text-slate-400"></i>${currentUserData.semester || 'Semester Genap'}`;
+                document.getElementById('badge-kurikulum').innerHTML = `<i class="fa-solid fa-code-branch text-slate-400"></i>${currentUserData.kurikulum || 'Kurikulum Merdeka'}`;
+                document.getElementById('badge-school').innerHTML = `<i class="fa-solid fa-school text-slate-400"></i>${currentUserData.school || 'Sekolah'}`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'login.html';
+        }
+
+        function openDocumentReaderModal(taskTitle) {
+            const safe = encodeURIComponent(taskTitle || '');
+            window.location.href = `reader_canvas.html?task=${safe}`;
+        }
+
+        // --- 0. MAPPING GRADE DATA (login.html) -> OPTION DASHBOARD (index.html)
+        function mapGradeToDashboardKelas(gradeValue) {
+            if (!gradeValue) return 'Kelas 10';
+            const g = String(gradeValue).trim();
+            if (g.startsWith('7')) return 'Kelas 7';
+            if (g.startsWith('8')) return 'Kelas 8';
+            if (g.startsWith('9')) return 'Kelas 9';
+            if (g.startsWith('10')) return 'Kelas 10';
+            if (g.startsWith('11')) return 'Kelas 11';
+            if (g.startsWith('12')) return 'Kelas 12';
+
+            if (g.includes('Kelas 7')) return 'Kelas 7';
+            if (g.includes('Kelas 8')) return 'Kelas 8';
+            if (g.includes('Kelas 9')) return 'Kelas 9';
+            if (g.includes('Kelas 10')) return 'Kelas 10';
+            if (g.includes('Kelas 11')) return 'Kelas 11';
+            if (g.includes('Kelas 12')) return 'Kelas 12';
+
+            return 'Kelas 10';
+        }
+
+        // --- 2. MODAL SETTING ENGINE FUNCTIONS ---
+        function openSettingsModal() {
+            document.getElementById('set-nis').value = currentUserData.nis || '';
+            const mappedKelas = mapGradeToDashboardKelas(currentUserData.grade);
+            document.getElementById('set-kelas').value = mappedKelas;
+            document.getElementById('set-semester').value = currentUserData.semester || 'Semester Genap';
+            document.getElementById('set-kurikulum').value = currentUserData.kurikulum || 'Kurikulum Merdeka';
+            document.getElementById('set-school').value = currentUserData.school || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveProfileSettings() {
+            currentUserData.nis = document.getElementById('set-nis').value.trim();
+            currentUserData.grade = document.getElementById('set-kelas').value;
+            currentUserData.semester = document.getElementById('set-semester').value;
+            currentUserData.kurikulum = document.getElementById('set-kurikulum').value;
+            currentUserData.school = document.getElementById('set-school').value.trim();
+
+            localStorage.setItem('currentUser', JSON.stringify(currentUserData));
+            applyProfileDOM();
+            closeSettingsModal();
+            renderCalendar();
+        }
+
+        // --- 3. INTERACTIVE CALENDAR ENGINE ---
+        function renderCalendar() {
+            const calendarDaysContainer = document.getElementById('calendar-days');
+            calendarDaysContainer.innerHTML = '';
+
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            document.getElementById('calendar-month').textContent = `${monthNames[month]} ${year}`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            const deadlineDates = tasks.map(t => t.deadline).filter(d => d).map(dString => {
+                const dObj = new Date(dString);
+                if (dObj.getFullYear() === year && dObj.getMonth() === month) {
+                    return dObj.getDate();
+                }
+                return null;
+            });
+
+            for (let i = 0; i < firstDayIndex; i++) calendarDaysContainer.innerHTML += `<div></div>`;
+
+            const realToday = new Date();
+            for (let day = 1; day <= totalDays; day++) {
+                const isDeadline = deadlineDates.includes(day);
+                const isToday = realToday.getDate() === day && realToday.getMonth() === month && realToday.getFullYear() === year;
+
+                let classes = "p-2 rounded-lg text-center flex items-center justify-center font-bold text-xs ";
+                if (isToday) classes += "bg-indigo-600 text-white shadow-md shadow-indigo-600/30 ";
+                else if (isDeadline) classes += "bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-[0_0_8px_rgba(244,63,94,0.15)] ";
+                else classes += "bg-slate-900/40 text-slate-400 hover:bg-slate-800 transition ";
+
+                calendarDaysContainer.innerHTML += `<div class="${classes}">${day}</div>`;
+            }
+        }
+
+        function changeMonth(offset) {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        // --- 4. TASK TRACKER ENGINE ---
+        function saveAndRenderTasks() {
+            localStorage.setItem(`study_tasks_${currentUserData.username}`, JSON.stringify(tasks));
+            const listContainer = document.getElementById('task-list');
+            listContainer.innerHTML = '';
+
+            if (tasks.length === 0) {
+                listContainer.innerHTML = `<div class="text-center text-sm text-slate-500 py-10">Belum ada daftar tugas. Ketik tugas barumu di atas! 🎯</div>`;
+            } else {
+                tasks.forEach((task, index) => {
+                    let deadlineText = 'Tanpa Tenggat';
+                    let statusBadge = '';
+
+                    if (task.deadline) {
+                        const today = new Date(); today.setHours(0,0,0,0);
+                        const dlDate = new Date(task.deadline); dlDate.setHours(0,0,0,0);
+                        const daysDiff = Math.ceil((dlDate.getTime() - today.getTime()) / (1000 * 3600 * 24));
+
+                        if (daysDiff === 1) statusBadge = `<span class="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-black px-2 py-0.5 rounded-md animate-pulse">H-1 Esok!</span>`;
+                        else if (daysDiff === 0) statusBadge = `<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-black px-2 py-0.5 rounded-md">Hari Ini</span>`;
+                        else if (daysDiff < 0) statusBadge = `<span class="bg-slate-700/60 text-slate-400 text-[10px] px-2 py-0.5 rounded-md line-through">Terlewat</span>`;
+                        else statusBadge = `<span class="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-semibold px-2 py-0.5 rounded-md">${daysDiff} Hari Lagi</span>`;
+
+                        deadlineText = task.deadline;
+                    }
+
+                    listContainer.innerHTML += `
+                        <div class="flex flex-col md:flex-row md:items-center justify-between bg-slate-900/50 border border-slate-700/40 p-4 rounded-xl gap-3 hover:border-slate-600 transition">
+                            <div class="flex items-start gap-3">
+                                <div class="bg-slate-800 w-8 h-8 rounded-lg flex items-center justify-center text-indigo-400 border border-slate-700 text-sm font-bold">${index + 1}</div>
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-slate-200 tracking-wide">${task.title}</span>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-slate-500"><i class="fa-regular fa-clock mr-1"></i>${deadlineText}</span>
+                                        ${statusBadge}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 self-end md:self-center">
+                                <button onclick="openMaterialModal('${escapeHtml(task.title)}')" class="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white border border-indigo-500/30 text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-lightbulb"></i> Cari Materi
+                                </button>
+                                <button onclick="openDocumentReaderModal('${escapeHtml(task.title)}')" class="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-pen-nib"></i> Baca & Coret PDF
+                                </button>
+
+                                <button onclick="deleteTask(${index})" class="text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 p-2 rounded-lg transition cursor-pointer text-xs">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>`;
+                });
+            }
+            renderCalendar();
+        }
+
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const deadlineInput = document.getElementById('task-deadline');
+            if (input.value.trim() !== '') {
+                tasks.push({ title: input.value.trim(), deadline: deadlineInput.value });
+                input.value = ''; deadlineInput.value = '';
+                saveAndRenderTasks();
+            }
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            saveAndRenderTasks();
+        }
+
+        // --- 5. SMART MATERIAL ENGINE ---
+        function openMaterialModal(taskTitle) {
+            document.getElementById('modal-task-title').textContent = taskTitle;
+            const instructionsContainer = document.getElementById('modal-instructions');
+            instructionsContainer.innerHTML = '';
+
+            const titleLower = taskTitle.toLowerCase();
+            let steps = [
+                "Identifikasi tema dasar dari materi tugas tersebut di buku cetak atau catatan sekolah.",
+                "Kumpulkan minimal 3 poin teori utama penunjang pembahasan dari sumber terpercaya.",
+                "Buat draf struktur tulisan awal (Pendahuluan, Isi Pembahasan, dan Kesimpulan/Jawaban).",
+                "Periksa kembali kesesuaian hasil pekerjaan dengan parameter instruksi guru sebelum dikumpulkan."
+            ];
+
+            if (titleLower.includes('laporan') || titleLower.includes('makalah') || titleLower.includes('geografi') || titleLower.includes('biologi')) {
+                steps = [
+                    "Cari landasan teori atau jurnal ilmiah terkait topik penelitian tersebut.",
+                    "Sajikan data pendukung berupa grafik, peta lokasi, fakta riil, atau gambar ilustrasi.",
+                    "Lakukan analisis mendalam mengenai hubungan sebab-akibat fenomena objek tersebut.",
+                    "Tuliskan kesimpulan taktis beserta saran atau solusi penyelesaian masalah di bagian akhir."
+                ];
+            } else if (titleLower.includes('matematika') || titleLower.includes('fisika') || titleLower.includes('kimia') || titleLower.includes('hitung')) {
+                steps = [
+                    "Tuliskan terlebih dahulu rumus atau hukum dasar dasar yang dipakai untuk tipe soal tersebut.",
+                    "Pecah variabel atau angka-angka yang sudah diketahui dari dalam soal.",
+                    "Lakukan proses perhitungan secara bertahap dan teliti (langkah demi langkah).",
+                    "Lakukan pembuktian balik atau pengecekan ulang angka untuk memastikan jawaban mutlak benar."
+                ];
+            }
+
+            steps.forEach(step => { instructionsContainer.innerHTML += `<li>${step}</li>`; });
+
+            const kelas = (currentUserData?.grade || '').toString().trim();
+            const semester = (currentUserData?.semester || '').toString().trim();
+            const kurikulum = (currentUserData?.kurikulum || '').toString().trim();
+
+            const queryBaseParts = [taskTitle];
+            if (kelas) queryBaseParts.push(kelas);
+            if (semester) queryBaseParts.push(semester);
+            if (kurikulum) queryBaseParts.push(kurikulum);
+
+            const queryBase = queryBaseParts.join(' ');
+            const encodedQueryBase = encodeURIComponent(queryBase);
+
+            document.getElementById('link-scholar').href = `https://scholar.google.com/scholar?q=${encodedQueryBase}`;
+            document.getElementById('link-youtube').href = `https://www.youtube.com/results?search_query=${encodedQueryBase}+materi+pembahasan`;
+            document.getElementById('link-google').href = `https://www.google.com/search?q=cara+mengerjakan+${encodedQueryBase}`;
+
+            document.getElementById('material-modal').classList.remove('hidden');
+        }
+
+        function closeMaterialModal() {
+            const modal = document.getElementById('material-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function escapeHtml(text) { return text.replace(/'/g, "\\'").replace(/"/g, '"'); }
+
+        // ===== Simulasi quick-link (PHET/GeoGebra) =====
+        function openSim(bidang) {
+            const map = {
+                fisika: 'https://phet.colorado.edu/en/simulations/filter?subjects=physics&type=html',
+                kimia: 'https://phet.colorado.edu/en/simulations/filter?subjects=chemistry&type=html',
+                matematika: 'https://www.geogebra.org/',
+                biologi: 'https://phet.colorado.edu/en/simulations/filter?subjects=biology&type=html',
+            };
+            const url = map[bidang] || 'https://phet.colorado.edu/';
+            window.open(url, '_blank', 'noopener');
+        }
+
+        // ===== AI Chat Belajar (built-in offline) =====
+        function aiAppendMessage(role, text) {
+            const chat = document.getElementById('ai-chat');
+            if (!chat) return;
+
+            const bubble = document.createElement('div');
+            bubble.className = role === 'user'
+                ? 'text-right text-[12px] text-slate-100 mb-2'
+                : 'text-left text-[12px] text-slate-200 mb-2';
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            bubble.innerHTML = `
+                <div class="inline-block max-w-[95%] p-2 rounded-xl ${role === 'user' ? 'bg-indigo-600/20 border border-indigo-500/30' : 'bg-slate-900/30 border border-slate-700/40'}">
+                    <div class="text-[10px] text-slate-400 mb-1">${role === 'user' ? 'Kamu' : 'AI'} • ${time}</div>
+                    <div class="whitespace-pre-wrap break-words">${text}</div>
+                </div>
+            `;
+            chat.appendChild(bubble);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function aiEnsureOpenRouterApiKey() {
+            let apiKey = localStorage.getItem('OPENROUTER_API_KEY') || '';
+            if (apiKey) return apiKey;
+
+            const key = await promptForOpenRouterApiKey();
+            if (!key) return '';
+
+            // simpan sekali, lalu dipakai selanjutnya
+            localStorage.setItem('OPENROUTER_API_KEY', key);
+            return key;
+        }
+
+        async function aiGenerateLocalAnswer(question) {
+            const qRaw = String(question || '').trim();
+            const q = qRaw.toLowerCase();
+
+            function localAnswer() {
+                if (q.includes('gaya') || q.includes('gerak') || q.includes('newton') || q.includes('fisika')) {
+                    return 'Langkah singkat: 1) tulis yang diketahui, 2) tentukan arah/sistem, 3) pakai Hukum Newton, 4) susun persamaan F = m·a, 5) cek satuan. Kirim angka soalnya jika ada.';
+                }
+                if (q.includes('kimia') || q.includes('asam') || q.includes('basa') || q.includes('pencampuran') || q.includes('reaksi')) {
+                    return 'Langkah singkat: 1) identifikasi zat + konsentrasi/volume, 2) setarakan reaksi (jika perlu), 3) tentukan pereaksi pembatas, 4) hitung produk/hasil, 5) cek satuan & langkah akhir.';
+                }
+                if (q.includes('matematika') || q.includes('persamaan') || q.includes('turunan') || q.includes('integral') || q.includes('aljabar')) {
+                    return 'Langkah singkat: 1) tentukan tipe soal, 2) definisikan variabel, 3) gunakan aturan yang sesuai, 4) kerjakan bertahap, 5) verifikasi dengan substitusi.';
+                }
+                return 'Aku bisa bantu belajar. Tulis topiknya lebih spesifik (mis: gaya & gerak / asam basa / turunan) dan kirim angka/soalnya jika ada.';
+            }
+
+            // Jika belum ada API key, tampilkan popup (hanya sekali, disimpan)
+            const apiKey = await aiEnsureOpenRouterApiKey();
+            if (!apiKey) return localAnswer();
+
+            // models
+            const modelsCsv = localStorage.getItem('OPENROUTER_MODELS') ||
+                'openai/gpt-3.5-turbo,openai/gpt-4o-mini,anthropic/claude-3-haiku,meta-llama/llama-3.1-8b-instruct';
+            const modelCandidates = modelsCsv.split(',').map(s => s.trim()).filter(Boolean);
+            const model = localStorage.getItem('OPENROUTER_MODEL') || modelCandidates[0];
+
+            try {
+                const currentUser = (() => { try { return JSON.parse(localStorage.getItem('currentUser') || 'null'); } catch { return null; } })();
+                const kelas = currentUser?.grade || currentUser?.kelas || '';
+                const semester = currentUser?.semester || '';
+                const kurikulum = currentUser?.kurikulum || '';
+
+                const systemPrompt = 'Kamu tutor belajar virtual anak SMA di Indonesia. Jawab santai, ringkas, langkah demi langkah, dan jelas. Buat user mengerti sepenuhnya. Jangan bertele-tele dan jangan menebak tanpa konteks.';
+                const userPrompt = `Konteks siswa: ${kelas} | ${semester} | ${kurikulum}.\nPertanyaan: ${qRaw}`;
+
+                const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`,
+                        'HTTP-Referer': window.location.origin,
+                    },
+                    body: JSON.stringify({
+                        model,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userPrompt }
+                        ],
+                        temperature: 0.6
+                    })
+                });
+
+                if (!resp.ok) {
+                    return localAnswer();
+                }
+
+                const data = await resp.json();
+                const text = data?.choices?.[0]?.message?.content || data?.choices?.[0]?.text || '';
+                if (!text) return localAnswer();
+                return String(text).trim();
+
+            } catch (e) {
+                return localAnswer();
+            }
+        }
+
+        async function aiSendMessage() {
+            const input = document.getElementById('ai-input');
+            const question = (input?.value || '').trim();
+            if (!question) return;
+
+            aiAppendMessage('user', question);
+            if (input) input.value = '';
+
+            const status = document.getElementById('ai-status');
+            if (status) status.textContent = 'memproses...';
+
+            try {
+                const answer = await aiGenerateLocalAnswer(question);
+                aiAppendMessage('ai', answer);
+
+                // Jika OpenRouter sukses, status akan diubah ke Connected.
+                const key = localStorage.getItem('OPENROUTER_API_KEY');
+                if (status) status.textContent = key ? 'Connected to OpenRouter' : 'AI offline (fallback lokal)';
+
+            } catch (e) {
+                if (status) status.textContent = 'AI offline (fallback lokal)';
+            }
+        }
+
+        // RUNNING MAIN PROCESS ON STARTUP
+        applyProfileDOM();
+        saveAndRenderTasks();
+    </script>
+</body>
+</html>
+

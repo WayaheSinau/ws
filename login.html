@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WS - Account Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="text-slate-100 font-sans min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #020617 0%, #0b1023 35%, #1b0b2e 70%, #0b1a3a 100%);">
+
+
+    <div class="bg-slate-800/40 backdrop-blur-md p-8 rounded-2xl border border-slate-700/60 shadow-2xl w-full max-w-md transition-all duration-300">
+
+        
+        <div class="text-center mb-6">
+            <div class="bg-indigo-600 w-12 h-12 rounded-xl flex items-center justify-center text-white mx-auto shadow-lg shadow-indigo-600/30 mb-3">
+                <i class="fa-solid fa-graduation-cap text-2xl"></i>
+            </div>
+            <h1 id="auth-title" class="text-2xl font-black tracking-wide">Selamat Datang</h1>
+            <p id="auth-subtitle" class="text-sm text-slate-400 mt-1">Silakan masuk ke dashboard WayaheSinau</p>
+        </div>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Username</label>
+                <div class="relative">
+                    <i class="fa-solid fa-user absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                    <input type="text" id="username" placeholder="Masukkan username..." class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Password</label>
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                    <input type="password" id="password" placeholder="Masukkan password..." class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                </div>
+            </div>
+
+            <div id="register-fields" class="hidden space-y-4 pt-2 border-t border-slate-700/40">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nama Lengkap</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-id-card absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                        <input type="text" id="fullname" placeholder="Nama lengkap kamu..." class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Asal Sekolah</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-school absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                        <input type="text" id="school" placeholder="Contoh: SMA 1 Kudus" class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kelas</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-layer-group absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                        <select id="grade" class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition text-slate-300 appearance-none cursor-pointer">
+                            <option value="" disabled selected>Pilih tingkat kelas...</option>
+                            <option value="7 SMP">Kelas 7 SMP</option>
+                            <option value="8 SMP">Kelas 8 SMP</option>
+                            <option value="9 SMP">Kelas 9 SMP</option>
+                            <option value="10 SMA">Kelas 10 SMA / Sederajat</option>
+                            <option value="11 SMA">Kelas 11 SMA / Sederajat</option>
+                            <option value="12 SMA">Kelas 12 SMA / Sederajat</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down absolute right-4 top-4 text-slate-500 text-xs pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-primary" onclick="handleAuth()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl transition duration-200 shadow-lg shadow-indigo-600/20 cursor-pointer mt-4 text-sm">
+                <i class="fa-solid fa-right-to-bracket mr-2"></i>Masuk
+            </button>
+        </div>
+
+        <div class="text-center mt-6 pt-4 border-t border-slate-700/50 text-xs text-slate-400">
+            <span id="toggle-text">Belum punya akun?</span> 
+            <button id="btn-toggle" onclick="toggleMode()" class="text-indigo-400 hover:text-indigo-300 font-bold ml-1 cursor-pointer focus:outline-none">Buat Akun baru</button>
+        </div>
+    </div>
+
+    <script>
+        let isLoginMode = true;
+        let users = JSON.parse(localStorage.getItem('hub_users')) || [];
+
+        const authTitle = document.getElementById('auth-title');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const btnPrimary = document.getElementById('btn-primary');
+        const toggleText = document.getElementById('toggle-text');
+        const btnToggle = document.getElementById('btn-toggle');
+        const regFields = document.getElementById('register-fields');
+        
+        // Element inputs
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const fullnameInput = document.getElementById('fullname');
+        const schoolInput = document.getElementById('school');
+        const gradeInput = document.getElementById('grade');
+
+        function toggleMode() {
+            isLoginMode = !isLoginMode;
+            if (isLoginMode) {
+                authTitle.textContent = "Selamat Datang";
+                authSubtitle.textContent = "Silakan masuk ke dashboard XE-03 Hub";
+                btnPrimary.innerHTML = '<i class="fa-solid fa-right-to-bracket mr-2"></i>Masuk';
+                toggleText.textContent = "Belum punya akun?";
+                btnToggle.textContent = "Buat Akun baru";
+                regFields.classList.add('hidden'); // Sembunyikan field tambahan
+            } else {
+                authTitle.textContent = "Daftar Akun Baru";
+                authSubtitle.textContent = "Lengkapi data diri untuk memulai produktivitas";
+                btnPrimary.innerHTML = '<i class="fa-solid fa-user-plus mr-2"></i>Daftar Sekarang';
+                toggleText.textContent = "Sudah punya akun?";
+                btnToggle.textContent = "Login di sini";
+                regFields.classList.remove('hidden'); // Tampilkan Nama, Sekolah, Kelas
+            }
+            // Reset fields
+            usernameInput.value = ''; passwordInput.value = '';
+            fullnameInput.value = ''; schoolInput.value = ''; gradeInput.value = '';
+        }
+
+        function handleAuth() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!username || !password) {
+                alert("⚠️ Username dan Password tidak boleh kosong!");
+                return;
+            }
+
+            if (isLoginMode) {
+                // --- PROSES LOGIN ---
+                const userFound = users.find(u => u.username === username && u.password === password);
+                
+                if (userFound) {
+                    // Simpan session info user yang sedang aktif login
+                    localStorage.setItem('currentUser', JSON.stringify(userFound));
+                    window.location.href = 'index.html';
+                } else {
+                    alert("❌ Akun tidak ditemukan atau password salah!");
+                }
+            } else {
+                // --- PROSES REGISTER ---
+                const fullname = fullnameInput.value.trim();
+                const school = schoolInput.value.trim();
+                const grade = gradeInput.value;
+
+                if (!fullname || !school || !grade) {
+                    alert("⚠️ Mohon lengkapi semua data pendaftaran (Nama, Sekolah, dan Kelas)!");
+                    return;
+                }
+
+                const isExist = users.some(u => u.username === username);
+                if (isExist) {
+                    alert("⚠️ Username sudah dipakai, coba nama lain!");
+                    return;
+                }
+
+                // Tambah data user lengkap ke database lokal
+                users.push({
+                    username: username,
+                    password: password,
+                    fullname: fullname,
+                    school: school,
+                    grade: grade
+                });
+                
+                localStorage.setItem('hub_users', JSON.stringify(users));
+                alert("🎉 Akun berhasil terdaftar! Silakan login menggunakan akun tersebut.");
+                toggleMode();
+            }
+        }
+    </script>
+</body>
+</html>

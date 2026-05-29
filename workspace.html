@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Workspace Pro - Fixed</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-200">
+
+    <header class="sticky top-0 z-50 h-16 bg-slate-900 border-b border-slate-800 flex items-center px-4 gap-4">
+        <input type="file" id="pdf-upload" class="hidden" accept=".pdf">
+        <button onclick="document.getElementById('pdf-upload').click()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-bold">Upload PDF</button>
+        <button onclick="setMode('select')" class="bg-slate-700 px-3 py-1.5 rounded-lg text-xs">Select</button>
+        <button onclick="setMode('draw')" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs">Draw</button>
+        <button onclick="setMode('erase')" class="bg-rose-600 px-3 py-1.5 rounded-lg text-xs">Erase</button>
+        <input type="color" id="color-picker" class="w-8 h-8 cursor-pointer">
+    </header>
+
+    <main id="workspace-container" class="flex flex-col items-center p-6"></main>
+
+    <script>
+        let allCanvases = [];
+        let currentMode = 'select';
+        const colorPicker = document.getElementById('color-picker');
+
+        document.getElementById('pdf-upload').onchange = async function(e) {
+            const pdf = await pdfjsLib.getDocument(await e.target.files[0].arrayBuffer()).promise;
+            document.getElementById('workspace-container').innerHTML = '';
+            allCanvases = [];
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1.5 });
+                const canvasEl = document.createElement('canvas');
+                canvasEl.id = 'p-' + i;
+                document.getElementById('workspace-container').appendChild(canvasEl);
+                
+                const fCanvas = new fabric.Canvas(canvasEl.id, { width: viewport.width, height: viewport.height });
+                
+                const tmp = document.createElement('canvas');
+                tmp.width = viewport.width; tmp.height = viewport.height;
+                await page.render({ canvasContext: tmp.getContext('2d'), viewport: viewport }).promise;
+                
+                // KUNCI PDF DI SINI
+                fabric.Image.fromURL(tmp.toDataURL(), (img) => {
+                    fCanvas.setBackgroundImage(img, fCanvas.renderAll.bind(fCanvas), {
+                        selectable: false,
+                        evented: false
+                    });
+                });
+                
+                // Tambahkan event click untuk hapus (mode erase)
+                fCanvas.on('mouse:down', (o) => {
+                    if (currentMode === 'erase' && o.target && o.target.type === 'path') {
+                        fCanvas.remove(o.target);
+                    }
+                });
+
+                allCanvases.push(fCanvas);
+            }
+        };
+
+        function setMode(mode) {
+            currentMode = mode;
+            allCanvases.forEach(canvas => {
+                if (mode === 'draw') {
+                    canvas.isDrawingMode = true;
+                    canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+                    canvas.freeDrawingBrush.color = colorPicker.value;
+                    canvas.freeDrawingBrush.width = 3;
+                } else {
+                    canvas.isDrawingMode = false;
+                }
+            });
+        }
+
+        // Color live update
+        colorPicker.oninput = () => {
+            if (currentMode === 'draw') {
+                allCanvases.forEach(c => {
+                    c.freeDrawingBrush.color = colorPicker.value;
+                });
+            }
+        };
+    </script>
+</body>
+</html>
