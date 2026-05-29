@@ -586,11 +586,14 @@
             return key;
         }
 
-        async function aiGenerateLocalAnswer(question) {
+async function aiGenerateLocalAnswer(question) {
             const qRaw = String(question || '').trim();
             const q = qRaw.toLowerCase();
 
+            // return shape: { text: string, connected: boolean }
             function localAnswer() {
+
+
                 if (q.includes('gaya') || q.includes('gerak') || q.includes('newton') || q.includes('fisika')) {
                     return 'Langkah singkat: 1) tulis yang diketahui, 2) tentukan arah/sistem, 3) pakai Hukum Newton, 4) susun persamaan F = m·a, 5) cek satuan. Kirim angka soalnya jika ada.';
                 }
@@ -640,16 +643,16 @@
                 });
 
                 if (!resp.ok) {
-                    return localAnswer();
+                    return { text: localAnswer(), connected: false };
                 }
 
                 const data = await resp.json();
                 const text = data?.choices?.[0]?.message?.content || data?.choices?.[0]?.text || '';
-                if (!text) return localAnswer();
-                return String(text).trim();
+                if (!text) return { text: localAnswer(), connected: false };
+                return { text: String(text).trim(), connected: true };
 
             } catch (e) {
-                return localAnswer();
+                return { text: localAnswer(), connected: false };
             }
         }
 
@@ -665,15 +668,35 @@
             if (status) status.textContent = 'memproses...';
 
             try {
-                const answer = await aiGenerateLocalAnswer(question);
-                aiAppendMessage('ai', answer);
+                const result = await aiGenerateLocalAnswer(question);
+                const answerText = (typeof result === 'object' && result) ? (result.text || '') : String(result || '');
+                const connected = (typeof result === 'object' && result) ? !!result.connected : false;
 
-                // Jika OpenRouter sukses, status akan diubah ke Connected.
-                const key = localStorage.getItem('OPENROUTER_API_KEY');
-                if (status) status.textContent = key ? 'Connected to OpenRouter' : 'AI offline (fallback lokal)';
+                aiAppendMessage('ai', answerText);
+
+                if (status) {
+                    if (connected) status.textContent = 'Connected to OpenRouter';
+                    else status.textContent = 'API key tidak valid';
+                }
+
+                // kalau tidak connected, biar user bisa ganti key via modal
+                if (!connected) {
+                    if (status) status.style.cursor = 'pointer';
+                    // pakai status sebagai tombol ganti key
+                    status.onclick = () => openOpenRouterApiModal();
+                } else {
+                    if (status) {
+                        status.style.cursor = 'default';
+                        status.onclick = null;
+                    }
+                }
 
             } catch (e) {
-                if (status) status.textContent = 'AI offline (fallback lokal)';
+                if (status) {
+                    status.textContent = 'AI offline (fallback lokal)';
+                    status.style.cursor = 'pointer';
+                    status.onclick = () => openOpenRouterApiModal();
+                }
             }
         }
 
